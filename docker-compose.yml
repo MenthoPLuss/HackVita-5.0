@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: hackvita-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hackvita
+      POSTGRES_PASSWORD: hackvita_local_dev_password
+      POSTGRES_DB: hackvita
+    ports:
+      - "5432:5432"
+    volumes:
+      - hackvita_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hackvita -d hackvita"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: hackvita-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  hackvita_pgdata:

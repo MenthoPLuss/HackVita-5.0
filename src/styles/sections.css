@@ -76,6 +76,10 @@
   background-position: center;
   filter: grayscale(1) sepia(1) hue-rotate(275deg) saturate(5) contrast(1.25) brightness(0.8);
 }
+.hero-gl__fallback--empty {
+  background: radial-gradient(ellipse at 65% 45%, rgba(255, 31, 143, 0.35), rgba(16, 6, 26, 0.95) 70%);
+  filter: none;
+}
 .hero-gl__fallback::after {
   content: "";
   position: absolute;
@@ -186,7 +190,11 @@
   animation: tba-blink 1.6s steps(2, jump-none) infinite;
 }
 @media (max-width: 639px) {
-  .hero__hud span:nth-child(2) {
+  .hero__hud .hero__visual-note {
+    font-size: 10px;
+    text-align: center;
+  }
+  .hero__hud span:first-child {
     display: none;
   }
 }
@@ -687,6 +695,9 @@
   left: 12px;
   right: 12px;
   bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   padding: 9px 11px;
   border-radius: 10px;
   font-family: var(--font-mono);
@@ -694,6 +705,13 @@
   line-height: 1.4;
   color: var(--pink-100);
   overflow-wrap: anywhere;
+}
+.portrait__caption {
+  font-size: 10px;
+  color: var(--pink-200);
+}
+.portrait__code {
+  color: var(--pink-100);
 }
 .portrait__corner {
   position: absolute;
@@ -1765,6 +1783,31 @@
   object-fit: cover;
   border-radius: 12px;
 }
+.record__gallery-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.record__gal-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--ink-600);
+  background: var(--ink-850);
+  color: var(--pink-200);
+  font-family: var(--font-mono);
+}
+.record__gal-btn:hover {
+  background: var(--pink-500);
+  color: #000;
+}
+.record__gal-count {
+  color: var(--pink-300);
+}
 .record__team {
   margin-top: 8px;
   font-size: 32px;
@@ -2436,11 +2479,17 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px 24px;
+  align-items: center;
+  gap: 10px 24px;
   padding: 18px max(16px, var(--grid-margin)) 22px 76px;
   background: var(--pink-500);
   border-top: 1px solid rgba(0, 0, 0, 0.4);
   font-size: 12px;
+}
+.footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
 }
 @media (max-width: 639px) {
   .footer__center {

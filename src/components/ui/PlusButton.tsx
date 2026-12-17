@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { event, registration, registrationLive } from "@/content/hackvita";
 
 export function PlusIcon({ className }: { className?: string }) {
@@ -12,6 +13,8 @@ type Props = {
   /** Label while registration is pending. */
   pendingLabel?: string;
   liveLabel?: string;
+  registrationOpen?: boolean;
+  href?: string;
   variant?: "pink" | "dark";
   size?: "md" | "sm";
   showSoon?: boolean;
@@ -21,38 +24,48 @@ type Props = {
 
 /**
  * Registration CTA: square "+" joined to a pill label.
- * Disabled with "Registration opens soon" while `event.registrationUrl` is null;
- * becomes a live "Register now" link automatically once a URL is set.
+ * Disabled with "Registration opens soon" until `registrationOpen` is true (or legacy URL is set);
+ * links directly to `/dashboard/register` once organizers open registration.
  */
 export function RegisterCta({
   pendingLabel = registration.pendingLabel,
   liveLabel = registration.liveLabel,
+  registrationOpen = false,
+  href = "/dashboard/register",
   variant = "pink",
   size = "md",
   showSoon = false,
   className = "",
   tooltip = true,
 }: Props) {
-  const live = registrationLive();
+  const live = registrationOpen || registrationLive();
+  const targetHref = registrationOpen ? href : event.registrationUrl ?? href;
   const cls = `cta gloss ${variant === "dark" ? "cta--dark" : ""} ${className}`;
   const style = size === "sm" ? ({ "--cta-h": "36px" } as React.CSSProperties) : undefined;
 
   if (live) {
+    const isExternal = /^https?:\/\//.test(targetHref);
+    if (isExternal) {
+      return (
+        <a className={cls} style={style} href={targetHref} target="_blank" rel="noopener noreferrer">
+          <span className="cta__plus">
+            <PlusIcon />
+          </span>
+          <span className="cta__label">
+            <span>{liveLabel}</span>
+          </span>
+        </a>
+      );
+    }
     return (
-      <a
-        className={cls}
-        style={style}
-        href={event.registrationUrl ?? undefined}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
+      <Link className={cls} style={style} href={targetHref}>
         <span className="cta__plus">
           <PlusIcon />
         </span>
         <span className="cta__label">
           <span>{liveLabel}</span>
         </span>
-      </a>
+      </Link>
     );
   }
 

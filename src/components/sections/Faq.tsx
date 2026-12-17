@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { faqs } from "@/content/hackvita";
+import { faqs as defaultFaqs, type Faq as FaqItem } from "@/content/hackvita";
 import { useMotion } from "@/lib/motion";
 import { Reveal } from "@/components/fx/Reveal";
 
@@ -13,7 +13,7 @@ const slug = (q: string) =>
     .replace(/[’']/g, "")
     .replace(/\s+/g, "_") + " ?";
 
-export function Faq() {
+export function Faq({ faqs = defaultFaqs }: { faqs?: FaqItem[] }) {
   const [open, setOpen] = useState<number | null>(0);
   return (
     <section id="faq" data-section="faq" className="section faq" aria-labelledby="faq-title">
@@ -44,14 +44,7 @@ function FaqRow({ i, q, a, open, onToggle }: { i: number; q: string; a: string; 
   const [typed, setTyped] = useState(open ? a.length : 0);
 
   useEffect(() => {
-    if (!open) {
-      setTyped(0);
-      return;
-    }
-    if (reduced) {
-      setTyped(a.length);
-      return;
-    }
+    if (!open || reduced) return;
     const t0 = performance.now();
     let raf = 0;
     const tick = (now: number) => {
@@ -62,6 +55,8 @@ function FaqRow({ i, q, a, open, onToggle }: { i: number; q: string; a: string; 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [open, reduced, a]);
+
+  const shownCount = !open ? 0 : reduced ? a.length : typed;
 
   return (
     <div className={`faq__row ${open ? "is-open" : ""}`}>
@@ -94,8 +89,8 @@ function FaqRow({ i, q, a, open, onToggle }: { i: number; q: string; a: string; 
           <p className="faq__answer">
             <span className="sr-only">{a}</span>
             <span aria-hidden="true">
-              {a.slice(0, typed)}
-              {typed < a.length && <span className="blink-cursor" />}
+              {a.slice(0, shownCount)}
+              {shownCount < a.length && <span className="blink-cursor" />}
             </span>
           </p>
         </div>

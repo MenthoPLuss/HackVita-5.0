@@ -32,8 +32,8 @@ export interface WinnerRecord {
   projectName: string;
   projectSummary: string;
   members: string[];
-  /** Paths under /public, e.g. "/winners/4-0-team.webp" */
-  photos: { src: string; alt: string }[];
+  /** Paths under /public or confirmed URLs; supports multiple photos per record. */
+  photos: { src: string; alt: string; caption?: string }[];
   links: { label: string; href: string }[];
 }
 
@@ -226,10 +226,16 @@ export const participation = {
           chip: "Venue",
         },
         {
-          title: "Reporting & arrangements",
-          text: "Reporting time and on-campus arrangements will be announced.",
+          title: "Reporting time",
+          text: "Reporting time will be announced.",
           pendingKey: "reportingTime",
           chip: "Reporting time",
+        },
+        {
+          title: "On-campus arrangements",
+          text: "On-campus arrangements will be announced.",
+          pendingKey: "onCampusArrangements",
+          chip: "Arrangements",
         },
       ],
       features: ["24 hours", "Teams of 1–4", "Technovus · JEC"],
@@ -480,14 +486,14 @@ export const contact = {
     {
       name: "Asimangkan Boro",
       role: "Organizing team",
-      phoneDisplay: "+91 97073 40741",
-      phoneE164: "+919707340741",
+      phoneDisplay: null,
+      phoneE164: null,
     },
     {
       name: "Abhimanyu Saikia",
       role: "Organizing team",
-      phoneDisplay: "+91 88229 16339",
-      phoneE164: "+918822916339",
+      phoneDisplay: null,
+      phoneE164: null,
     },
   ] satisfies Contact[],
   pendingPhone: "Number to be provided",
@@ -538,10 +544,12 @@ export const tabs = [
 export const media = {
   /** AI-edited dusk version of a JEC photo (landscape; cropped to cover, shown through the dither shader). */
   hero: "/hero.webp",
+  heroCaption: "Illustrative visual · AI-edited dusk view of JEC, not a documentary event photo",
   /** Portrait (3:4) in the legacy grid; de-pixelates on scroll. AI-generated, fictional person. */
   builder: "/builder.webp",
   /** Describe what the photo shows; update it if you swap the image. */
-  builderAlt: "A person coding on a laptop in a busy workspace, shown as a pink dithered image",
+  builderAlt: "Illustrative AI-generated portrait of a fictional developer coding on a laptop, shown as a pink dithered image",
+  builderCaption: "Illustrative AI-generated portrait · fictional person, not a HackVita attendee",
 };
 
 export const seo = {

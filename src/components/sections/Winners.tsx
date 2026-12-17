@@ -1,16 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { editions, winners, type Edition, type WinnerRecord } from "@/content/hackvita";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { editions as defaultEditions, winners, type Edition, type WinnerRecord } from "@/content/hackvita";
 import { useMotion } from "@/lib/motion";
 import { Reveal } from "@/components/fx/Reveal";
 import { pixelDissolveIn } from "@/components/fx/PixelDissolve";
 
-const ordered = winners.order
-  .map((id) => editions.find((e) => e.id === id))
-  .filter((e): e is Edition => Boolean(e));
+export function Winners({ editions = defaultEditions }: { editions?: Edition[] }) {
+  const ordered = useMemo(
+    () =>
+      winners.order
+        .map((id) => editions.find((e) => e.id === id))
+        .filter((e): e is Edition => Boolean(e)),
+    [editions],
+  );
 
-export function Winners() {
   const [active, setActive] = useState(0);
   const [prev, setPrev] = useState<number | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -51,6 +55,7 @@ export function Winners() {
   };
 
   const hasAnyRecords = ordered.some((e) => e.winners.length > 0);
+  const activeEdition = ordered[active] ?? ordered[0];
 
   return (
     <section id="winners" data-section="winners" className="section winners" aria-labelledby="winners-title">
@@ -96,21 +101,23 @@ export function Winners() {
           </div>
 
           <div className="winners__stage">
-            {prev !== null && (
+            {prev !== null && ordered[prev] && (
               <div className="winners__panel winners__panel--prev" aria-hidden="true">
                 <PanelContent edition={ordered[prev]} />
               </div>
             )}
-            <div
-              ref={panelRef}
-              className="winners__panel glass"
-              role="tabpanel"
-              id="winners-panel"
-              aria-labelledby={`wtab-${ordered[active].id}`}
-              tabIndex={0}
-            >
-              <PanelContent edition={ordered[active]} />
-            </div>
+            {activeEdition && (
+              <div
+                ref={panelRef}
+                className="winners__panel glass"
+                role="tabpanel"
+                id="winners-panel"
+                aria-labelledby={`wtab-${activeEdition.id}`}
+                tabIndex={0}
+              >
+                <PanelContent edition={activeEdition} />
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -121,8 +128,6 @@ export function Winners() {
 function PanelContent({ edition }: { edition: Edition }) {
   return edition.winners.length ? <Records edition={edition} /> : <Dossier edition={edition} />;
 }
-
-/* -------- Redacted dossier: shown until records are supplied -------- */
 
 function Dossier({ edition }: { edition: Edition }) {
   return (
@@ -177,8 +182,6 @@ function Dossier({ edition }: { edition: Edition }) {
   );
 }
 
-/* -------- Record view: renders automatically once data is added -------- */
-
 function Records({ edition }: { edition: Edition }) {
   return (
     <div className="records">
@@ -191,22 +194,62 @@ function Records({ edition }: { edition: Edition }) {
         </span>
       </header>
       {edition.winners.map((w, i) => (
-        <Record key={i} w={w} />
+        <Record key={`${w.teamName}-${i}`} w={w} />
       ))}
     </div>
   );
 }
 
 function Record({ w }: { w: WinnerRecord }) {
-  const photo = w.photos[0];
+  const [photoIdx, setPhotoIdx] = useState(0);
+  const [imgError, setImgError] = useState(false);
+  const photos = w.photos;
+  const activePhoto = photos[photoIdx] ?? photos[0];
+
+  const stepPhoto = (delta: number) => {
+    if (photos.length <= 1) return;
+    setImgError(false);
+    setPhotoIdx((i) => (i + delta + photos.length) % photos.length);
+  };
+
   return (
     <article className="record">
       <div className="record__media">
-        {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" />
+        {activePhoto && !imgError ? (
+          <img
+            src={activePhoto.src}
+            alt={activePhoto.alt}
+            loading="lazy"
+            decoding="async"
+            onError={() => setImgError(true)}
+          />
         ) : (
-          <div className="dossier__photo" aria-hidden="true" />
+          <div className="dossier__photo" aria-hidden="true">
+            <span className="dossier__photo-label mono-s">IMG: UNAVAILABLE</span>
+          </div>
+        )}
+        {photos.length > 1 && (
+          <div className="record__gallery-nav" aria-label={`${w.teamName} photo gallery controls`}>
+            <button
+              type="button"
+              className="record__gal-btn"
+              onClick={() => stepPhoto(-1)}
+              aria-label="Previous team photo"
+            >
+              ←
+            </button>
+            <span className="mono-s record__gal-count">
+              {photoIdx + 1} / {photos.length}
+            </span>
+            <button
+              type="button"
+              className="record__gal-btn"
+              onClick={() => stepPhoto(1)}
+              aria-label="Next team photo"
+            >
+              →
+            </button>
+          </div>
         )}
       </div>
       <div className="record__body">

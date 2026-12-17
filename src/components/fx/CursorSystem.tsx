@@ -19,8 +19,7 @@ const INTERACTIVE = "a, button, [role='tab'], [role='link'], summary, label, inp
 
 /**
  * Desktop-only cursor layer: global pink dot (+ ghost trail outside the hero),
- * the hero scanner reticle, and tag pops. The hero's mosaic trail lives in
- * HeroShader; this is the DOM half.
+ * the hero scanner reticle, and tag pops. Sleeps its rAF loop when pointer settles.
  */
 export function CursorSystem() {
   const { reduced, finePointer, booted } = useMotion();
@@ -58,15 +57,15 @@ export function CursorSystem() {
     let lastCoords = "";
     const hist: { x: number; y: number }[] = [];
     let raf = 0;
+    let running = false;
 
-    // The hero's measured right edge excludes the console panel. (Reading
-    // --console-w doesn't work: at ≥1280px it is "max(280px, 22vw)", not a number.)
-    let heroRight = window.innerWidth;
+    let heroRect = hero?.getBoundingClientRect() ?? null;
+    const updateHeroRect = () => {
+      heroRect = hero?.getBoundingClientRect() ?? null;
+    };
     const heroHit = () => {
-      if (!hero) return false;
-      const r = hero.getBoundingClientRect();
-      heroRight = r.right;
-      return my >= r.top && my <= r.bottom && mx >= r.left && mx <= r.right;
+      if (!heroRect) return false;
+      return my >= heroRect.top && my <= heroRect.bottom && mx >= heroRect.left && mx <= heroRect.right;
     };
 
     const spawnTag = (now: number) => {
@@ -78,6 +77,7 @@ export function CursorSystem() {
       el.textContent = TAGS[(Math.random() * TAGS.length) | 0];
       const ang = Math.random() * Math.PI * 2;
       const dist = 60 + Math.random() * 110;
+      const heroRight = heroRect?.right ?? window.innerWidth;
       const x = Math.min(heroRight - 160, Math.max(8, mx + Math.cos(ang) * dist * 1.3));
       const y = Math.max(30, my + Math.sin(ang) * dist * 0.8);
       el.style.left = `${x}px`;
@@ -87,25 +87,6 @@ export function CursorSystem() {
         liveTags--;
       });
       tagLayer.appendChild(el);
-    };
-
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
-      mx = e.clientX;
-      my = e.clientY;
-      lastMove = performance.now();
-      if (!seen) {
-        seen = true;
-        dx = rx = mx;
-        dy = ry = my;
-      }
-    };
-    const onOver = (e: PointerEvent) => {
-      overLink = !!(e.target as Element | null)?.closest?.(INTERACTIVE);
-    };
-    const onLeave = () => {
-      seen = false;
-      mx = my = -100;
     };
 
     let word = 0;
@@ -147,19 +128,59 @@ export function CursorSystem() {
         }
         if (now - lastMove < 80 && !overLink) spawnTag(now);
       }
+
+      const settled = Math.abs(mx - rx) < 0.4 && Math.abs(my - ry) < 0.4 && now - lastMove > 300;
+      if (settled || document.hidden) {
+        running = false;
+        return;
+      }
       raf = requestAnimationFrame(loop);
     };
-    raf = requestAnimationFrame(loop);
+
+    const wake = () => {
+      if (!running && !document.hidden) {
+        running = true;
+        raf = requestAnimationFrame(loop);
+      }
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+      mx = e.clientX;
+      my = e.clientY;
+      lastMove = performance.now();
+      if (!seen) {
+        seen = true;
+        dx = rx = mx;
+        dy = ry = my;
+      }
+      wake();
+    };
+    const onOver = (e: PointerEvent) => {
+      overLink = !!(e.target as Element | null)?.closest?.(INTERACTIVE);
+      wake();
+    };
+    const onLeave = () => {
+      seen = false;
+      mx = my = -100;
+      wake();
+    };
 
     window.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerover", onOver, { passive: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
+    window.addEventListener("scroll", updateHeroRect, { passive: true });
+    window.addEventListener("resize", updateHeroRect, { passive: true });
+
     return () => {
+      running = false;
       cancelAnimationFrame(raf);
       window.clearInterval(wordTimer);
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerover", onOver);
       document.documentElement.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("scroll", updateHeroRect);
+      window.removeEventListener("resize", updateHeroRect);
       root.classList.remove("has-cursor");
       tagLayer.innerHTML = "";
     };

@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react";
 import { gsap } from "@/lib/gsap";
 import { useMotion } from "@/lib/motion";
-import { event, isPending, participation } from "@/content/hackvita";
+import { isPending, participation } from "@/content/hackvita";
+import { getFallbackPublicConfig, type PublicEventConfig } from "@/lib/public-config";
 import { Reveal } from "@/components/fx/Reveal";
 import { PixelBlocks } from "@/components/fx/PixelBlocks";
 import { TbaChip } from "@/components/ui/Chip";
@@ -11,11 +12,35 @@ import { TbaChip } from "@/components/ui/Chip";
 const ICONS = { circle: "◎", square: "☐", plus: "+" } as const;
 const TOPS = [24, 88, 152];
 
-export function Participate() {
+function readConfigField(config: PublicEventConfig, key: string): string | null {
+  switch (key) {
+    case "venue":
+      return config.venue;
+    case "reportingTime":
+      return config.reportingTime;
+    case "onCampusArrangements":
+      return config.onCampusArrangements;
+    case "remotePlatform":
+      return config.remotePlatform;
+    case "submissionProcess":
+      return config.submissionProcess;
+    case "remoteJudging":
+      return config.remoteJudging;
+    case "eligibility":
+      return config.eligibility;
+    case "registrationFee":
+      return config.registrationFeeDisplay;
+    case "rulebookUrl":
+      return config.rulebookUrl;
+    default:
+      return null;
+  }
+}
+
+export function Participate({ config = getFallbackPublicConfig() }: { config?: PublicEventConfig }) {
   const listRef = useRef<HTMLOListElement>(null);
   const { reduced, booted } = useMotion();
 
-  // Earlier cards scale to 0.96 and darken as the next card slides over.
   useEffect(() => {
     const list = listRef.current;
     if (!list || reduced || !booted) return;
@@ -79,12 +104,21 @@ export function Participate() {
                     <p className="pcard__statement">{card.statement}</p>
                     <ul className="pcard__rows">
                       {card.rows.map((row) => {
-                        const pending = row.pendingKey ? isPending(event[row.pendingKey]) : false;
-                        const value = row.pendingKey && !pending ? String(event[row.pendingKey]) : null;
+                        const rawVal = row.pendingKey ? readConfigField(config, row.pendingKey) : null;
+                        const pending = row.pendingKey ? isPending(rawVal) : false;
+                        const text =
+                          row.title === "Solo"
+                            ? config.soloAllowed
+                              ? "Solo participation is allowed."
+                              : "Solo participation is disabled for this edition."
+                            : row.title === "Squad"
+                              ? `Teams range from ${config.minTeamSize} to ${config.maxTeamSize} members.`
+                              : rawVal ?? row.text;
+
                         return (
                           <li key={row.title} className="pcard__row">
                             <span className="pcard__row-title">{row.title}</span>
-                            <span className="pcard__row-text muted">{value ?? row.text}</span>
+                            <span className="pcard__row-text muted">{text}</span>
                             {pending && <TbaChip label={row.chip ?? row.title} className="pcard__tba" />}
                           </li>
                         );
@@ -93,7 +127,7 @@ export function Participate() {
                     <ul className="pcard__features">
                       {card.features.map((f) => {
                         const key = participation.pendingFeatures[f];
-                        const value = key ? event[key] : null;
+                        const value = key ? readConfigField(config, key) : null;
                         const pending = key ? isPending(value) : false;
                         const isUrl = typeof value === "string" && /^https?:\/\//.test(value);
                         return (

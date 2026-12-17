@@ -8,11 +8,11 @@ const COLORS = ["#ff1f8f", "#ff00e5", "#ff4aaa", "#cc00b8", "#ff7ac2", "#8f0082"
 
 /**
  * Procedural "pixel-block video": large pink/magenta mosaic squares drifting
- * and blinking. Canvas 2D, ~30fps, only while visible.
+ * and blinking. Pauses off-screen / hidden tab and renders statically on touch devices.
  */
 export function PixelBlocks({ seed = 1, className = "" }: { seed?: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const { reduced } = useMotion();
+  const { reduced, finePointer } = useMotion();
 
   useEffect(() => {
     const canvas = ref.current;
@@ -22,7 +22,8 @@ export function PixelBlocks({ seed = 1, className = "" }: { seed?: number; class
     let w = 0;
     let h = 0;
     let cell = 24;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const animate = !reduced && finePointer;
 
     const resize = () => {
       const r = canvas.getBoundingClientRect();
@@ -34,7 +35,6 @@ export function PixelBlocks({ seed = 1, className = "" }: { seed?: number; class
       draw(performance.now());
     };
 
-    // Cheap deterministic noise.
     const hash = (x: number, y: number, s: number) => {
       const n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453;
       return n - Math.floor(n);
@@ -46,7 +46,8 @@ export function PixelBlocks({ seed = 1, className = "" }: { seed?: number; class
       0.15 * Math.sin((x + y) * 0.3 + t * 1.1);
 
     const draw = (now: number) => {
-      const t = reduced ? 3 : now / 1000;
+      if (w < 1 || h < 1) return;
+      const t = animate ? now / 1000 : 3;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.fillStyle = "#0a030d";
       ctx.fillRect(0, 0, w, h);
@@ -68,7 +69,6 @@ export function PixelBlocks({ seed = 1, className = "" }: { seed?: number; class
         }
       }
       ctx.globalAlpha = 1;
-      // Scanlines
       ctx.fillStyle = "rgba(0,0,0,0.18)";
       for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
     };
@@ -77,6 +77,7 @@ export function PixelBlocks({ seed = 1, className = "" }: { seed?: number; class
     let last = 0;
     let visible = false;
     const loop = (now: number) => {
+      if (!animate || document.hidden || !visible) return;
       if (now - last > 33) {
         last = now;
         draw(now);
@@ -86,17 +87,23 @@ export function PixelBlocks({ seed = 1, className = "" }: { seed?: number; class
     const stopVis = observeVisibility(canvas, (v) => {
       visible = v;
       cancelAnimationFrame(raf);
-      if (visible && !reduced) raf = requestAnimationFrame(loop);
-      else draw(performance.now());
+      if (visible && animate && !document.hidden) raf = requestAnimationFrame(loop);
+      else if (visible) draw(performance.now());
     });
+    const onVis = () => {
+      cancelAnimationFrame(raf);
+      if (visible && animate && !document.hidden) raf = requestAnimationFrame(loop);
+    };
+    document.addEventListener("visibilitychange", onVis);
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
     return () => {
       cancelAnimationFrame(raf);
       stopVis();
+      document.removeEventListener("visibilitychange", onVis);
       ro.disconnect();
     };
-  }, [seed, reduced]);
+  }, [seed, reduced, finePointer]);
 
   return <canvas ref={ref} className={`pixelblocks ${className}`} aria-hidden="true" />;
 }

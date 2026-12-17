@@ -711,6 +711,18 @@
 .sheet__foot {
   padding-top: 20px;
 }
+.sheet__foot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sheet__account {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--pink-200);
+}
 .sheet__foot .nav__register {
   height: 44px;
 }

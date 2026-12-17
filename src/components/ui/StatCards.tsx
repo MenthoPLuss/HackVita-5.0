@@ -55,11 +55,7 @@ export function DotField({ lit = 25, total = 40 }: { lit?: number; total?: numbe
   const [count, setCount] = useState(0);
 
   useEffect(() => {
-    if (!inView) return;
-    if (reduced) {
-      setCount(lit);
-      return;
-    }
+    if (!inView || reduced) return;
     let n = 0;
     const id = window.setInterval(() => {
       n++;
@@ -69,7 +65,8 @@ export function DotField({ lit = 25, total = 40 }: { lit?: number; total?: numbe
     return () => window.clearInterval(id);
   }, [inView, reduced, lit]);
 
-  const litSet = new Set(order.slice(0, count));
+  const displayedCount = reduced && inView ? lit : count;
+  const litSet = new Set(order.slice(0, displayedCount));
   return (
     <div className="dotfield" ref={ref} aria-hidden="true">
       {Array.from({ length: total }, (_, i) => (
@@ -167,29 +164,25 @@ export function Avatars() {
   const { reduced } = useMotion();
   const [n, setN] = useState(0);
   useEffect(() => {
-    if (!inView) return;
-    if (reduced) {
-      setN(4);
-      return;
-    }
+    if (!inView || reduced) return;
     let k = 0;
     const id = window.setInterval(() => {
       k = k >= 4 ? 1 : k + 1;
       setN(k);
     }, 650);
-    setN(1);
     return () => window.clearInterval(id);
   }, [inView, reduced]);
+  const shownN = reduced && inView ? 4 : n || 1;
   return (
     <div className="avatars" ref={ref} aria-hidden="true">
       {[0, 1, 2, 3].map((i) => (
-        <svg key={i} viewBox="0 0 5 6" className={`avatar ${i < n ? "is-on" : ""}`} shapeRendering="crispEdges">
+        <svg key={i} viewBox="0 0 5 6" className={`avatar ${i < shownN ? "is-on" : ""}`} shapeRendering="crispEdges">
           {AVATAR.flatMap((row, y) =>
             [...row].map((c, x) => (c === "1" ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} /> : null)),
           )}
         </svg>
       ))}
-      <span className="avatars__count font-dot">{n || 1}</span>
+      <span className="avatars__count font-dot">{shownN}</span>
     </div>
   );
 }

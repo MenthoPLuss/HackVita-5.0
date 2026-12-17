@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { gsap, ScrollTrigger, SplitText } from "@/lib/gsap";
 import { useMotion } from "@/lib/motion";
 
@@ -59,7 +59,11 @@ export function Reveal({ as = "h2", id, className, children, onBoot = false, del
       (el as HTMLElement & { __play?: () => void }).__play = play;
     };
 
-    document.fonts?.ready.then(run) ?? run();
+    if (document.fonts?.ready) {
+      void document.fonts.ready.then(run);
+    } else {
+      run();
+    }
 
     return () => {
       killed = true;
@@ -81,5 +85,10 @@ export function Reveal({ as = "h2", id, className, children, onBoot = false, del
     tryPlay();
   }, [onBoot, booted, reduced]);
 
-  return createElement(as, { ref, id, className }, children);
+  const Tag = as;
+  return (
+    <Tag ref={ref as React.RefObject<never>} id={id} className={className}>
+      {children}
+    </Tag>
+  );
 }

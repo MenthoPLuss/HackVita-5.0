@@ -1,37 +1,42 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { event, registration, registrationLive, tabs } from "@/content/hackvita";
+import { event, registration, tabs } from "@/content/hackvita";
 import { getLenis, scrollState, scrollToTarget } from "@/lib/lenis";
 import { PlusIcon } from "@/components/ui/PlusButton";
 import { PixelMark } from "./PixelMark";
 
 const links = tabs.filter((t) => t.nav !== null) as unknown as { id: string; nav: string }[];
 
-export function NavPill() {
+interface NavPillProps {
+  registrationOpen?: boolean;
+  userRole?: "participant" | "organizer" | "super_admin" | null;
+}
+
+export function NavPill({ registrationOpen = false, userRole = null }: NavPillProps) {
   const [hidden, setHidden] = useState(false);
   const [overFooter, setOverFooter] = useState(false);
+  const [hasFocusInside, setHasFocusInside] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const live = registrationLive();
+  const live = registrationOpen || Boolean(event.registrationUrl);
 
-  // Hide on fast scroll down, return on scroll up.
+  // Passive scroll listener (avoids running an infinite rAF loop)
   useEffect(() => {
-    let raf = 0;
     let lastY = window.scrollY;
-    const tick = () => {
+    const onScroll = () => {
       const y = window.scrollY;
       const dy = y - lastY;
       lastY = y;
       const v = Math.abs(scrollState.velocity) > 0 ? scrollState.velocity : dy;
       if (v > 6 && y > 200) setHidden(true);
-      else if (v < -2) setHidden(false);
-      if (y < 200) setHidden(false);
-      raf = requestAnimationFrame(tick);
+      else if (v < -2 || y < 200) setHidden(false);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   // Fully hidden over the footer.
@@ -45,7 +50,18 @@ export function NavPill() {
     return () => io.disconnect();
   }, []);
 
-  // Mobile sheet: lock scroll, Escape to close, return focus.
+  const isNavOffscreen = ((hidden && !hasFocusInside) || overFooter) && !menuOpen;
+
+  // Prevent keyboard focus from reaching any offscreen control in the hidden nav.
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return;
+    el.inert = isNavOffscreen;
+    if (isNavOffscreen) el.setAttribute("inert", "");
+    else el.removeAttribute("inert");
+  }, [isNavOffscreen]);
+
+  // Mobile sheet: lock scroll, Escape to close, trap focus, return focus.
   useEffect(() => {
     if (!menuOpen) return;
     const lenis = getLenis();
@@ -57,6 +73,7 @@ export function NavPill() {
       if (e.key === "Escape") setMenuOpen(false);
       if (e.key === "Tab" && menuRef.current) {
         const f = menuRef.current.querySelectorAll<HTMLElement>("button, a, [tabindex='0']");
+        if (f.length === 0) return;
         const a = f[0];
         const b = f[f.length - 1];
         if (e.shiftKey && document.activeElement === a) {
@@ -68,12 +85,13 @@ export function NavPill() {
         }
       }
     };
+    const toggleBtn = toggleRef.current;
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
       lenis?.start();
       document.documentElement.classList.remove("menu-open");
-      toggleRef.current?.focus();
+      toggleBtn?.focus();
     };
   }, [menuOpen]);
 
@@ -82,13 +100,16 @@ export function NavPill() {
     window.setTimeout(() => scrollToTarget(id), menuOpen ? 60 : 0);
   };
 
+  const accountHref = userRole === "organizer" || userRole === "super_admin" ? "/admin" : userRole ? "/dashboard" : "/login";
+  const accountLabel = userRole === "organizer" || userRole === "super_admin" ? "Admin" : userRole ? "Dashboard" : "Sign in";
+
   const register = live ? (
-    <a className="nav__register gloss" href={event.registrationUrl!} target="_blank" rel="noopener noreferrer">
+    <Link className="nav__register gloss" href={registrationOpen ? "/dashboard/register" : event.registrationUrl!}>
       <span className="nav__plus">
         <PlusIcon />
       </span>
-      <span className="nav__reg-label">Register</span>
-    </a>
+      <span className="nav__reg-label">{registration.liveLabel}</span>
+    </Link>
   ) : (
     <span
       className="nav__register is-disabled"
@@ -110,8 +131,16 @@ export function NavPill() {
   return (
     <>
       <nav
-        className={`nav ${hidden && !menuOpen ? "is-hidden" : ""} ${overFooter ? "is-gone" : ""}`}
+        ref={navRef}
+        className={`nav ${hidden && !hasFocusInside && !menuOpen ? "is-hidden" : ""} ${overFooter ? "is-gone" : ""}`}
         aria-label="Primary"
+        aria-hidden={isNavOffscreen}
+        onFocus={() => setHasFocusInside(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setHasFocusInside(false);
+          }
+        }}
       >
         <div className="nav__pill glass">
           <button type="button" className="nav__logo" onClick={() => go("index")} aria-label="HackVita 5.0 — back to top">
@@ -128,11 +157,9 @@ export function NavPill() {
             ))}
           </ul>
           <div className="nav__right">
-            {event.notifyUrl && (
-              <a className="nav__ghost ulink" href={event.notifyUrl} target="_blank" rel="noopener noreferrer">
-                Notify
-              </a>
-            )}
+            <Link className="nav__ghost ulink" href={accountHref}>
+              {accountLabel}
+            </Link>
             {register}
           </div>
           <button
@@ -177,7 +204,14 @@ export function NavPill() {
             </li>
           ))}
         </ul>
-        <div className="sheet__foot">{register}</div>
+        <div className="sheet__foot">
+          <div className="sheet__foot-row">
+            {register}
+            <Link className="sheet__account ulink" href={accountHref} onClick={() => setMenuOpen(false)}>
+              {accountLabel} →
+            </Link>
+          </div>
+        </div>
       </div>
     </>
   );

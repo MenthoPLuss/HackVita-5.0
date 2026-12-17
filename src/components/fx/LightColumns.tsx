@@ -6,12 +6,12 @@ import { observeVisibility, seeded } from "@/lib/hooks";
 import { scrollState } from "@/lib/lenis";
 
 /**
- * Equalizer light columns hanging from the top: heights follow smooth noise
- * and stretch with scroll velocity.
+ * Equalizer light columns hanging from the top.
+ * Pauses off-screen / hidden tab and stays static on reduced-motion or coarse-pointer touch devices.
  */
 export function LightColumns({ count = 14 }: { count?: number }) {
   const ref = useRef<HTMLDivElement>(null);
-  const { reduced } = useMotion();
+  const { reduced, finePointer } = useMotion();
   const bars = useMemo(() => {
     const r = seeded(14);
     return Array.from({ length: count }, (_, i) => ({
@@ -27,13 +27,15 @@ export function LightColumns({ count = 14 }: { count?: number }) {
     const root = ref.current;
     if (!root) return;
     const els = Array.from(root.children) as HTMLElement[];
-    if (reduced) {
+    if (reduced || !finePointer) {
       els.forEach((el, i) => (el.style.transform = `scaleY(${bars[i].base})`));
       return;
     }
     let raf = 0;
     let boost = 0;
+    let isVisible = false;
     const loop = (now: number) => {
+      if (document.hidden || !isVisible) return;
       const t = now / 1000;
       boost += (Math.min(1, Math.abs(scrollState.velocity) / 30) - boost) * 0.08;
       els.forEach((el, i) => {
@@ -48,14 +50,21 @@ export function LightColumns({ count = 14 }: { count?: number }) {
       raf = requestAnimationFrame(loop);
     };
     const stop = observeVisibility(root, (v) => {
+      isVisible = v;
       cancelAnimationFrame(raf);
-      if (v) raf = requestAnimationFrame(loop);
+      if (v && !document.hidden) raf = requestAnimationFrame(loop);
     });
+    const onVis = () => {
+      cancelAnimationFrame(raf);
+      if (isVisible && !document.hidden) raf = requestAnimationFrame(loop);
+    };
+    document.addEventListener("visibilitychange", onVis);
     return () => {
       cancelAnimationFrame(raf);
       stop();
+      document.removeEventListener("visibilitychange", onVis);
     };
-  }, [reduced, bars]);
+  }, [reduced, finePointer, bars]);
 
   return (
     <div className="lightcols" ref={ref} aria-hidden="true">

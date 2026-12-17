@@ -10,7 +10,6 @@ import { Avatars, DotField, EditionBlocks, HourDial, Odometer } from "@/componen
 
 type Cell = { ch?: string; label?: string; c: number; r: number; mc: number; mr: number; chrome?: boolean };
 
-// Desktop grid: 4 cols | portrait | 4 cols × 3 rows. Mobile: 4 cols.
 const CELLS: Cell[] = [
   ..."MEET".split("").map((ch, i) => ({ ch, c: i + 1, r: 1, mc: i + 1, mr: 1 })),
   { label: "edition: 5.0", c: 6, r: 1, mc: 0, mr: 0 },
@@ -28,13 +27,11 @@ const CELLS: Cell[] = [
 ];
 
 type RGB = [number, number, number];
-/** Dark → deep pink → light, so the crossfade never passes through grey. */
 const BG_STOPS: [number, RGB][] = [
   [0, [5, 0, 6]],
   [0.5, [122, 3, 66]],
   [1, [255, 240, 248]],
 ];
-/** Text flips from pink-100 to ink once the background is light enough. */
 const FG_STOPS: [number, RGB][] = [
   [0, [255, 214, 236]],
   [0.56, [255, 214, 236]],
@@ -59,11 +56,10 @@ export function Legacy() {
   const gridRef = useRef<HTMLDivElement>(null);
   const { reduced, booted } = useMotion();
 
-  // Scroll-scrubbed shift to the light background (and back to dark on exit).
   useEffect(() => {
     const el = sectionRef.current;
     if (!el || !booted) return;
-    if (reduced) return; // CSS default is the fully light state
+    if (reduced) return;
     const apply = () => {
       const r = el.getBoundingClientRect();
       const vh = window.innerHeight;
@@ -88,7 +84,6 @@ export function Legacy() {
     };
   }, [reduced, booted]);
 
-  // Letters flip in per cell, then drift horizontally at different speeds.
   useEffect(() => {
     const grid = gridRef.current;
     if (!grid || reduced || !booted) return;
@@ -164,13 +159,16 @@ export function Legacy() {
           })}
           <figure className="portrait">
             <PixelPortrait src={media.builder} alt={media.builderAlt} />
-            <span className="portrait__chip glass">
-              {legacy.portraitStatus}
-              <span className="blink-cursor" />
-            </span>
             <span className="portrait__corner mono-s" aria-hidden="true">
               IMG_5.0 · {event.timing.toUpperCase()}
             </span>
+            <figcaption className="portrait__chip glass">
+              <span className="portrait__caption">{media.builderCaption}</span>
+              <span className="portrait__code" aria-hidden="true">
+                {legacy.portraitStatus}
+                <span className="blink-cursor" />
+              </span>
+            </figcaption>
           </figure>
         </div>
 

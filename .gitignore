@@ -1,9 +1,15 @@
 node_modules/
 .next/
 out/
+coverage/
 next-env.d.ts
 *.tsbuildinfo
 .DS_Store
+
+# Environment files
+.env
+.env.local
+.env.*.local
 
 # Asset delivery bundle (its images are already in public/)
 HackVita_Website_Assets/

@@ -51,14 +51,17 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const fp = window.matchMedia("(hover: hover) and (pointer: fine)");
-    setSystemReduced(mq.matches);
-    setFinePointer(fp.matches);
-    setUserReduced(readStored());
     const onMq = () => setSystemReduced(mq.matches);
     const onFp = () => setFinePointer(fp.matches);
+    const id = window.setTimeout(() => {
+      setSystemReduced(mq.matches);
+      setFinePointer(fp.matches);
+      setUserReduced(readStored());
+    }, 0);
     mq.addEventListener("change", onMq);
     fp.addEventListener("change", onFp);
     return () => {
+      window.clearTimeout(id);
       mq.removeEventListener("change", onMq);
       fp.removeEventListener("change", onFp);
     };

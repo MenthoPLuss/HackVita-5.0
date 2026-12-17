@@ -1,11 +1,18 @@
 import { closing } from "@/content/hackvita";
+import { getFallbackPublicConfig, type PublicEventConfig } from "@/lib/public-config";
 import { LightColumns } from "@/components/fx/LightColumns";
 import { ScrambleText } from "@/components/fx/ScrambleText";
 import { RegisterCta } from "@/components/ui/PlusButton";
 
-export function PreFooter() {
+export function PreFooter({ config = getFallbackPublicConfig() }: { config?: PublicEventConfig }) {
   const [l1, l2] = closing.lines;
   const [first, ...rest] = l2.split(" ");
+  const note = config.registrationOpen
+    ? config.registrationCloseAt
+      ? `Registration is open until ${new Date(config.registrationCloseAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}.`
+      : "Registration is open in the HackVita 5.0 participant portal."
+    : closing.note;
+
   return (
     <section id="prefooter" data-section="prefooter" className="prefooter" aria-labelledby="prefooter-title">
       <LightColumns count={15} />
@@ -23,8 +30,8 @@ export function PreFooter() {
           </span>
         </div>
         <div className="prefooter__actions" data-reveal>
-          <RegisterCta pendingLabel="Registration opens soon" />
-          <p className="mono-s muted prefooter__note">{closing.note}</p>
+          <RegisterCta registrationOpen={config.registrationOpen} pendingLabel="Registration opens soon" />
+          <p className="mono-s muted prefooter__note">{note}</p>
         </div>
       </div>
     </section>

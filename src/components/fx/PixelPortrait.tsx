@@ -151,7 +151,6 @@ export function PixelPortrait({ src, alt }: { src: string; alt: string }) {
 
   return (
     <div className="portrait__media" ref={wrapRef}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="portrait__img" src={src} alt={alt} loading="lazy" decoding="async" />
       <canvas ref={canvasRef} className="portrait__canvas" aria-hidden="true" />
     </div>

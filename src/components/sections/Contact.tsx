@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { contact, type Contact as ContactT } from "@/content/hackvita";
+import { getFallbackPublicConfig, type PublicEventConfig } from "@/lib/public-config";
 import { Reveal } from "@/components/fx/Reveal";
 import { bitmap } from "@/lib/hooks";
 
@@ -27,7 +28,11 @@ const SOCIAL_ICONS: Record<string, React.ReactNode> = {
   ),
 };
 
-export function Contact() {
+export function Contact({ config = getFallbackPublicConfig() }: { config?: PublicEventConfig }) {
+  const people = config.contacts ?? contact.people;
+  const socials = config.socials ?? contact.socials;
+  const allSocialsPending = socials.every((s) => !s.href);
+
   return (
     <section id="contact" data-section="contact" className="section contact" aria-labelledby="contact-title">
       <div className="wrap">
@@ -38,7 +43,7 @@ export function Contact() {
           </Reveal>
         </div>
         <ul className="idcards" data-reveal-stagger>
-          {contact.people.map((p, i) => (
+          {people.map((p, i) => (
             <li key={p.name}>
               <IdCard person={p} index={i} />
             </li>
@@ -47,7 +52,7 @@ export function Contact() {
         <div className="socials" data-reveal>
           <span className="mono-s muted">socials:</span>
           <ul className="socials__list">
-            {contact.socials.map((s) =>
+            {socials.map((s) =>
               s.href ? (
                 <li key={s.id}>
                   <a className="social glass gloss" href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label}>
@@ -74,9 +79,11 @@ export function Contact() {
               ),
             )}
           </ul>
-          <span className="chip chip--tba">
-            <span data-scramble="">SOCIALS: TBA</span>
-          </span>
+          {allSocialsPending && (
+            <span className="chip chip--tba">
+              <span data-scramble="">SOCIALS: TBA</span>
+            </span>
+          )}
         </div>
       </div>
     </section>
@@ -90,7 +97,6 @@ function Initials({ name }: { name: string }) {
     .join("")
     .slice(0, 2)
     .toUpperCase();
-  // Only render glyphs our bitmap font knows; otherwise fall back to text.
   const known = /^[HACKVIT50. ]+$/.test(letters);
   if (!known) return <span className="idcard__initials font-pixel">{letters}</span>;
   const rows = bitmap(letters);

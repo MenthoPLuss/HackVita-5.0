@@ -23,18 +23,26 @@ export function SmoothScroll() {
     if (reduced) {
       setLenis(null);
       let last = window.scrollY;
-      let raf = 0;
-      const tick = () => {
+      let timer = 0;
+      const onScroll = () => {
         const y = window.scrollY;
         scrollState.velocity = y - last;
         scrollState.direction = y > last ? 1 : y < last ? -1 : scrollState.direction;
         scrollState.y = y;
         last = y;
-        raf = requestAnimationFrame(tick);
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          scrollState.velocity = 0;
+        }, 120);
       };
-      raf = requestAnimationFrame(tick);
-      return () => cancelAnimationFrame(raf);
+      window.addEventListener("scroll", onScroll, { passive: true });
+      return () => {
+        window.clearTimeout(timer);
+        window.removeEventListener("scroll", onScroll);
+        scrollState.velocity = 0;
+      };
     }
+
     const lenis = new Lenis({ lerp: 0.1, smoothWheel: true, syncTouch: false });
     setLenis(lenis);
     lenis.on("scroll", (l: Lenis) => {
@@ -54,7 +62,6 @@ export function SmoothScroll() {
     };
   }, [reduced]);
 
-  // Hold the page still while the boot sequence runs.
   useEffect(() => {
     const l = getLenis();
     if (!booted) l?.stop();
@@ -64,7 +71,6 @@ export function SmoothScroll() {
     }
   }, [booted, reduced]);
 
-  // Section spy (robust against pin spacing: reads live rects).
   useEffect(() => {
     let current = "";
     let raf = 0;

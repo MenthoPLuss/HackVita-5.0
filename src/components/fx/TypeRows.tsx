@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useInView } from "@/lib/hooks";
 import { useMotion } from "@/lib/motion";
 
@@ -11,12 +11,18 @@ export function TypeRows({ rows, cps = 70 }: { rows: string[]; cps?: number }) {
   const total = rows.reduce((n, r) => n + r.length, 0);
   const [chars, setChars] = useState(0);
 
-  useEffect(() => {
-    if (!inView) return;
-    if (reduced) {
-      setChars(total);
-      return;
+  const offsets = useMemo(() => {
+    const out: number[] = [];
+    let acc = 0;
+    for (const r of rows) {
+      out.push(acc);
+      acc += r.length;
     }
+    return out;
+  }, [rows]);
+
+  useEffect(() => {
+    if (!inView || reduced) return;
     const t0 = performance.now();
     let raf = 0;
     const tick = (now: number) => {
@@ -28,13 +34,13 @@ export function TypeRows({ rows, cps = 70 }: { rows: string[]; cps?: number }) {
     return () => cancelAnimationFrame(raf);
   }, [inView, reduced, total, cps]);
 
-  let budget = chars;
+  const effectiveChars = reduced && inView ? total : chars;
   return (
     <ol className="typerows" ref={ref}>
       {rows.map((r, i) => {
-        const shown = r.slice(0, Math.max(0, budget));
+        const budget = Math.max(0, effectiveChars - offsets[i]);
+        const shown = r.slice(0, budget);
         const typing = budget > 0 && budget < r.length;
-        budget -= r.length;
         return (
           <li key={i} className={`typerows__row ${shown.length ? "is-on" : ""}`}>
             <span className="typerows__n" aria-hidden="true">
